@@ -1457,6 +1457,8 @@ func providerFactoryForDef(def AgentDef) ProviderFactory {
 		return newZencoderProviderFactory(def)
 	case AgentZed:
 		return newZedProviderFactory(def)
+	case AgentDelta:
+		return newDeltaProviderFactory(def)
 	case AgentRooCode:
 		return newRooCodeProviderFactory(def)
 	case AgentCline:
