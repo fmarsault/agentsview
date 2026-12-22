@@ -1093,16 +1093,16 @@ fixtures retain this field; missing identities remain source-local.
   including empty timeout statuses. They add no result event when `status` is
   absent, except when the output is plain text. Synthetic coverage in
   `TestParseCodexSession_FunctionCalls` and
-  `TestCodexCodeModeWaitOutputUpgradeReparsesInPlace` verifies the result and
-  an in-place reparse for Codex at data version 164.
+  `TestCodexCodeModeWaitOutputUpgradeReparsesInPlace` verifies the result and an
+  in-place reparse for Codex at data version 164.
 
 - **Refused agent launches and aborted waits (checked 2026-12-21):** When Codex
   refuses a `spawn_agent` call or aborts a `wait_agent` call,
   `function_call_output.output` can be plain text giving the reason instead of
   a JSON object, as
   [issue #4193](https://github.com/kenn-io/agentsview/issues/4193) reports.
-  Agentsview stores plain text from `spawn_agent`, `wait`, and `wait_agent` as a
-  normal tool result with no status or agent link. JSON results keep their
+  Agentsview stores plain text from `spawn_agent`, `wait`, and `wait_agent` as
+  a normal tool result with no status or agent link. JSON results keep their
   existing handling. Data version 240 reparses Codex, TraeX, Augure Code, and
   Open Interpreter sources in place. The corpus uses synthetic text.
   `TestParseCodexSession_FunctionCalls` covers the stored results, and
@@ -6135,106 +6135,107 @@ schemas keep their existing ordering behavior.
 
 - **Format:** One replicated CRDT conversation store per data directory at
   `<data dir>/data.sqlite`; the `current-user` marker names the signed-in
-  account inside that store, and `delta db users` reports the store as unified.
-  The store is a versioned node/root database, not a row-per-conversation
-  schema, so Agentsview reads conversations through the `delta` CLI rather than
-  querying the file. Every invocation passes `--database-dir <data dir>` so the
-  CLI answers for the same store the provider keyed on.
-  `delta thread list --json` enumerates threads,
+  account inside that store, and `delta db users` reports the store as
+  unified. The store is a versioned node/root database, not a
+  row-per-conversation schema, so Agentsview reads conversations through the
+  `delta` CLI rather than querying the file. Every invocation passes
+  `--database-dir <data dir>` so the CLI answers for the same store the
+  provider keyed on. `delta thread list --json` enumerates threads,
   `delta thread search --local -n all --json` supplies each thread's
-  `repositories`
-  (used as the session project), `delta thread tree <id> --json` returns the
-  tree containing `<id>` — its root ID and every descendant row with
-  `parent_id`, `kind`, and `agent_spawned` — and `delta thread watch <id>`
-  replays the persisted transcript as JSONL items (`user_message`,
-  `agent_message`, `agent_thought`, `tool_call`, `cross_agent_message`)
-  carrying epoch-millisecond timestamps and a per-item `author.name` of the
-  form `<provider>/<model>`. The replay streams history and then emits a `live`
-  frame; `delta thread show <id> --json --format summarize` supplies the stored
-  message boundaries used for freshness. The summarize projection returns every
-  boundary in one request, unlike the messages projection which is capped at
-  twenty messages, and drops the raw per-message payloads the full projection
-  still ships. Each boundary also carries its `start_byte` and `end_byte`
-  offsets into the rendered transcript, which keep moving while a message is
-  still streaming even though the boundary's `created_at_utc` does not.
+  `repositories` (used as the session project),
+  `delta thread tree <id> --json` returns the tree containing `<id>` — its
+  root ID and every descendant row with `parent_id`, `kind`, and
+  `agent_spawned` — and `delta thread watch <id>` replays the persisted
+  transcript as JSONL items (`user_message`, `agent_message`, `agent_thought`,
+  `tool_call`, `cross_agent_message`) carrying epoch-millisecond timestamps
+  and a per-item `author.name` of the form `<provider>/<model>`. The replay
+  streams history and then emits a `live` frame;
+  `delta thread show <id> --json --format summarize` supplies the stored
+  message boundaries used for freshness. The summarize projection returns
+  every boundary in one request, unlike the messages projection which is
+  capped at twenty messages, and drops the raw per-message payloads the full
+  projection still ships. Each boundary also carries its `start_byte` and
+  `end_byte` offsets into the rendered transcript, which keep moving while a
+  message is still streaming even though the boundary's `created_at_utc` does
+  not.
 - **Compatibility:** Root threads have no parent; agent-spawned subagents
   (`agent_spawned: true`) become `subagent` sessions, while forked subthreads
-  and landing threads (`kind: "land"`) stay `continuation` sessions. A parent's
-  `spawn_subthread` tool output carries the child `thread_id`, which Agentsview
-  records as that tool call's subagent edge. A top-level fork (`delta thread
-  fork` without `--subthread`) is created as its own root thread and exposes no
-  lineage through the CLI. `harness_notice`, `external_edits`, `compaction`,
-  and `shell` items are not agent conversation content and are skipped; one
-  assistant turn becomes one message, split on its turn ID or model. The CLI
-  refuses transcript inspection of the thread that launched AgentsView when
-  `DELTA_CURRENT_THREAD_ID` is set, so the provider drops that variable from the
-  child environment. A transcript request that times out fails its thread: a
-  single-thread parse returns the error, and a store fan-out records a
-  per-session source error for it. During the daemon's reconcile pass, where
-  each thread is its own source, a failed thread read fails that pass, so the
-  scope is retried later. A `thread tree` read that fails degrades to "no
-  parent" rather than losing the conversation, while a timed-out or cancelled
-  read stays an error. The degrade is held for the store version, so the next
-  store write retries the tree read.
+  and landing threads (`kind: "land"`) stay `continuation` sessions. A
+  parent's `spawn_subthread` tool output carries the child `thread_id`, which
+  Agentsview records as that tool call's subagent edge. A top-level fork
+  (`delta thread fork` without `--subthread`) is created as its own root
+  thread and exposes no lineage through the CLI. `harness_notice`,
+  `external_edits`, `compaction`, and `shell` items are not agent conversation
+  content and are skipped; one assistant turn becomes one message, split on
+  its turn ID or model. The CLI refuses transcript inspection of the thread
+  that launched AgentsView when `DELTA_CURRENT_THREAD_ID` is set, so the
+  provider drops that variable from the child environment. A transcript
+  request that times out fails its thread: a single-thread parse returns the
+  error, and a store fan-out records a per-session source error for it. During
+  the daemon's reconcile pass, where each thread is its own source, a failed
+  thread read fails that pass, so the scope is retried later. A `thread tree`
+  read that fails degrades to "no parent" rather than losing the conversation,
+  while a timed-out or cancelled read stays an error. The degrade is held for
+  the store version, so the next store write retries the tree read.
 - **Evidence:** `documentation`.
 - **Upstream:** The `delta` CLI's own help (`delta thread show --help`,
-  `delta thread watch --help`, `delta db --help`) and its JSON output on a local
-  desktop installation were checked 2026-12-19; `delta db users` reports a
-  unified store at `<data dir>/data.sqlite` for the current account. Delta
+  `delta thread watch --help`, `delta db --help`) and its JSON output on a
+  local desktop installation were checked 2026-12-19; `delta db users` reports
+  a unified store at `<data dir>/data.sqlite` for the current account. Delta
   publishes no public repository or format documentation for the store or the
-  recording contract; `delta thread contract` reports recording-output contract
-  versions 8 through 13.
+  recording contract; `delta thread contract` reports recording-output
+  contract versions 8 through 13.
 - **Usage and cost:** Aggregate token usage and one model identity live in the
   replicated data tree, reachable only through the debug command
   `delta thread data`, which emits the whole tree (multiple megabytes per
   thread; 134 MB observed for a long thread) and is not part of the transcript
-  projections this provider reads. Model changes within a thread surface only as
-  the per-item `author.name`, which Agentsview records on each assistant
+  projections this provider reads. Model changes within a thread surface only
+  as the per-item `author.name`, which Agentsview records on each assistant
   message; it emits no aggregate usage event.
 - **Agentsview:** `internal/parser/delta.go`, `internal/parser/delta_cli.go`,
   `internal/parser/delta_paths.go`, and `internal/parser/delta_provider.go`.
   Conversations are read through the `delta` executable (override with
   `AGENTSVIEW_DELTA_CLI`); a configured root whose store exists but whose CLI
   read fails, including a missing executable, reports the failure instead of
-  zero threads: the reconcile pass fails discovery and retries the scope, and a
-  full sync fails the container parse, so archived sessions are never retired
-  because the tool is unavailable. Delta exposes no per-thread update time, so
-  thread freshness is the last stored message boundary from `delta thread show`
-  plus a digest of the parsed thread input: its message boundary rows (number,
-  role, timestamp, and transcript offsets) and the metadata the parse emits
-  (thread name, generated title, summary, creation time, project attribution,
-  parent link, and whether that link was agent-spawned) — one CLI read per
-  thread. The store's own composite mtime stands in for a
-  thread that has no timestamp at all. Both halves are declared to the engine
-  (`FingerprintHashRequiredForFreshness` and `UnchangedResultMTimeAndHash`) and
-  stamped on every fanned-out session, so a turn that is still streaming (same
-  boundary timestamp, growing offsets) and a rename or project change are
-  re-parsed, while a text edit inside the last boundary that keeps the offsets
-  and the timestamp is not distinguishable. A thread's transcript replay and the
-  details its digest describes are re-read while the store keeps moving, so a
-  write between the two cannot stamp old content with a newer fingerprint, and a
-  thread whose replay is refused because it was just deleted re-reads its
-  membership and retires. A `thread search` failure keeps the previous
-  snapshot's project attribution when one is cached, and otherwise fails the
-  read so the scope is retried instead of caching threads with no project; the
-  carry-forward then stands until the store is next written, and a search
-  cancelled by the caller abandons the snapshot.
-  The provider declares no watch roots, because a store write would re-read
-  every thread of the account; being DB-backed with no watch roots, it is
-  reconciled by the daemon's persistent unwatched-dir poller
+  zero threads: the reconcile pass fails discovery and retries the scope, and
+  a full sync fails the container parse, so archived sessions are never
+  retired because the tool is unavailable. Delta exposes no per-thread update
+  time, so thread freshness is the last stored message boundary from
+  `delta thread show` plus a digest of the parsed thread input: its message
+  boundary rows (number, role, timestamp, and transcript offsets) and the
+  metadata the parse emits (thread name, generated title, summary, creation
+  time, project attribution, parent link, and whether that link was
+  agent-spawned) — one CLI read per thread. The store's own composite mtime
+  stands in for a thread that has no timestamp at all. Both halves are
+  declared to the engine (`FingerprintHashRequiredForFreshness` and
+  `UnchangedResultMTimeAndHash`) and stamped on every fanned-out session, so a
+  turn that is still streaming (same boundary timestamp, growing offsets) and
+  a rename or project change are re-parsed, while a text edit inside the last
+  boundary that keeps the offsets and the timestamp is not distinguishable. A
+  thread's transcript replay and the details its digest describes are re-read
+  while the store keeps moving, so a write between the two cannot stamp old
+  content with a newer fingerprint, and a thread whose replay is refused
+  because it was just deleted re-reads its membership and retires. A
+  `thread search` failure keeps the previous snapshot's project attribution
+  when one is cached, and otherwise fails the read so the scope is retried
+  instead of caching threads with no project; the carry-forward then stands
+  until the store is next written, and a search cancelled by the caller
+  abandons the snapshot. The provider declares no watch roots, because a store
+  write would re-read every thread of the account; being DB-backed with no
+  watch roots, it is reconciled by the daemon's persistent unwatched-dir poller
   (`unwatchedPollInterval`) rather than by the scheduled `PeriodicReconcile`
   pass, which only covers watch-root scopes. A store write classifies to
   deleted-thread tombstones only (`WithChangedPathTombstonesOnly`), and a
   tombstone pass resolves every stored member's presence from one thread
-  listing (`WithBatchMemberPresence`). A thread Delta no longer lists retires as
-  source-missing on the reconcile pass and on a changed-path tombstone —
+  listing (`WithBatchMemberPresence`). A thread Delta no longer lists retires
+  as source-missing on the reconcile pass and on a changed-path tombstone —
   including a thread deleted while its transcript was being replayed, which
   reports no session instead of being written with empty metadata. A full sync
-  behaves like the other multi-session container providers: its container parse
-  reports the threads the store lists, so a member removed since the last pass
-  keeps its archived row until the next reconcile, and a store that lists no
-  threads at all force-replaces its members, the one path that deletes them. A
-  vanished store preserves the archive.
+  behaves like the other multi-session container providers: its container
+  parse reports the threads the store lists, so a member removed since the
+  last pass keeps its archived row until the next reconcile, and a store that
+  lists no threads at all force-replaces its members, the one path that
+  deletes them. A vanished store preserves the archive.
 
 ## Zed (`zed`)
 
